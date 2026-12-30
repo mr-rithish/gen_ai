@@ -30,10 +30,43 @@ os.makedirs("tracking_images", exist_ok=True)
 
 FILES = {
     "config.py": '''import os
+from pathlib import Path
 
-# API Keys
-TELEGRAM_BOT_TOKEN = "YOUR_TELEGRAM_BOT_TOKEN"
-GEMINI_API_KEY = "YOUR_GEMINI_API_KEY"
+
+def _load_env_file():
+    env_file = Path(__file__).with_name(".env")
+    try:
+        lines = env_file.read_text().splitlines()
+    except FileNotFoundError:
+        return
+
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        name, separator, value = line.partition("=")
+        if not separator or not name.strip():
+            raise ValueError(f"Invalid entry in {env_file.name}")
+        value = value.strip()
+        if (value.startswith('"') and value.endswith('"')) or (
+            value.startswith("'") and value.endswith("'")
+        ):
+            value = value[1:-1]
+        os.environ.setdefault(name.strip(), value)
+
+
+_load_env_file()
+
+
+def _required_env(name):
+    value = os.getenv(name)
+    if not value:
+        raise RuntimeError(f"Required environment variable {name} is not set")
+    return value
+
+
+TELEGRAM_BOT_TOKEN = _required_env("TELEGRAM_BOT_TOKEN")
+GEMINI_API_KEY = _required_env("GEMINI_API_KEY")
 
 # Bot Settings
 MAX_MESSAGE_LENGTH = 4000
